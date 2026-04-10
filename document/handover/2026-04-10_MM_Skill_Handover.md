@@ -17,6 +17,7 @@
 - **Optimized Editor**: Refined the Vue.js logic to support dynamic row management (add/delete) for Alignments and Next Steps with live icon refreshing.
 - **Cross-Platform Compatibility**: Implemented robust Node.js path handling to ensure the tool works correctly in OneDrive directories with spaces.
 - **Zero-Return Workflow**: Seamlessly integrated AI analysis with a browser-based review step, allowing for instant final publication.
+- **Agent-Agnostic Optimization**: The skill is now compatible with multiple AI agents (Gemini CLI, Claude Code, GitHub Copilot) through standardized instructions in `SKILL.md`.
 
 ### Pending Items
 - **Department Scaling**: Add more specific project milestone presets in `mm-editor.html` if required by other teams.

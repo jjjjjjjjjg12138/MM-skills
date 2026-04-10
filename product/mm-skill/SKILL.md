@@ -1,15 +1,15 @@
-# Meeting Minutes AI Generator Skill
+# AI-Powered Meeting Minutes Generator Skill
 
 Use this skill to transform meeting transcripts (.vtt or .txt) into professional, Bosch-styled meeting minutes (HTML and Markdown).
 
 ## Purpose
-Automate the extraction of participants, status, and action items from transcripts while adhering to corporate documentation standards.
+Automate the extraction of participants, status, and action items from transcripts while adhering to corporate documentation standards. This skill is designed to work with any AI agent (e.g., Gemini CLI, Claude Code, GitHub Copilot).
 
 ## Workflow
 
 1. **Analysis**:
    - The agent reads the provided transcript file.
-   - The agent uses `gemini-3-flash-preview` to generate a structured JSON summary.
+   - The agent uses an advanced LLM (e.g., Gemini 1.5 Pro, Claude 3.5 Sonnet) to generate a structured JSON summary.
    - **Business Rules**:
      - Predict emails: `FirstName.LastName@cn.bosch.com`.
      - Categorize Project Status: `Initiation`, `Planning & Execution`, `Launch`, `Closing`.

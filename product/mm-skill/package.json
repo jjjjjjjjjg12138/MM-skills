@@ -1,7 +1,7 @@
 {
   "name": "mm-skill",
   "version": "1.1.0",
-  "description": "Meeting Minutes AI Generator Skill for Gemini CLI",
+  "description": "AI-Powered Meeting Minutes Generator Skill",
   "main": "src/tools/generate-mm-html.ts",
   "dependencies": {
     "express": "^5.2.1",
