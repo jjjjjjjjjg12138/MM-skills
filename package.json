@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "build": "node --import tsx scripts/build.ts"
+  },
   "dependencies": {
     "@types/turndown": "^5.0.6",
     "handlebars": "^4.7.8",
@@ -7,6 +10,7 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/handlebars": "^4.1.0",
+    "esbuild": "^0.28.0",
     "express": "^5.2.1",
     "tsx": "^4.21.0"
   }
