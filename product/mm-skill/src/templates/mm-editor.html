@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meeting Minutes Interactive Editor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <style>
+    body { background-color: #f8fafc; font-family: 'Inter', sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+  </style>
+</head>
+<body class="py-12 px-4">
+  <div id="app" class="max-w-5xl mx-auto">
+    <div class="bg-white rounded-[2.5rem] shadow-2xl border border-gray-100 overflow-hidden">
+      <!-- Header -->
+      <div class="bg-[#0056b3] p-8 text-white flex flex-col md:flex-row justify-between items-center gap-6">
+        <div>
+          <h1 class="text-3xl font-black tracking-tight">Interactive Editor</h1>
+          <p class="text-blue-100 text-sm font-medium">Refine your meeting minutes before final publication.</p>
+        </div>
+        <div class="flex gap-4">
+          <button @click="copyJson" class="px-6 py-3 bg-white/10 text-white hover:bg-white/20 rounded-2xl transition-all font-bold text-sm flex items-center gap-2">
+            <i data-lucide="copy" class="w-4 h-4"></i> Copy JSON
+          </button>
+          <button @click="publishDirectly" class="px-8 py-3 bg-white text-[#0056b3] hover:bg-blue-50 rounded-2xl transition-all font-black text-sm shadow-xl flex items-center gap-2 active:scale-95">
+            <i data-lucide="send" class="w-4 h-4"></i> Confirm & Publish
+          </button>
+        </div>
+      </div>
+
+      <!-- Editor Content -->
+      <div class="p-10 space-y-12 max-h-[75vh] overflow-y-auto custom-scrollbar">
+        <!-- Basic Info -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="space-y-2">
+            <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Meeting Title</label>
+            <input v-model="minutes.title" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none font-bold text-gray-900 transition-all">
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Date</label>
+            <input type="date" v-model="minutes.date" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none font-bold text-gray-900 transition-all">
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Meeting Type</label>
+            <input v-model="minutes.meetingType" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none font-bold text-gray-900 transition-all">
+          </div>
+          <div class="space-y-2">
+            <label class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Topic / Purpose</label>
+            <input v-model="minutes.topicPurpose" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none font-bold text-gray-900 transition-all">
+          </div>
+        </section>
+
+        <!-- Project Status -->
+        <section class="p-8 bg-blue-50/50 rounded-[2.5rem] border border-blue-100 space-y-8">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-black text-blue-900 uppercase tracking-widest flex items-center gap-2">
+              <i data-lucide="target" class="w-4 h-4"></i> Project Status & Milestones
+            </h2>
+            <div class="flex gap-2">
+               <button v-for="cat in ['Initiation', 'Planning & Execution', 'Launch', 'Closing', 'Other']" 
+                       @click="changeCategory(cat)"
+                       :class="minutes.projectStatus.category === cat ? 'bg-blue-600 text-white shadow-lg' : 'bg-white text-blue-600 border border-blue-200 hover:bg-blue-50'"
+                       class="px-3 py-1.5 rounded-full text-[10px] font-black transition-all">
+                 {{cat}}
+               </button>
+            </div>
+          </div>
+
+          <div v-if="minutes.projectStatus.category === 'Other'" class="space-y-2">
+            <label class="text-[10px] font-black text-blue-400 uppercase tracking-widest">Custom Category</label>
+            <input v-model="minutes.projectStatus.category" class="w-full p-4 bg-white border border-blue-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none font-bold text-blue-900">
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div v-for="(m, i) in minutes.projectStatus.milestones" :key="i" class="p-4 bg-white rounded-2xl border border-blue-100 shadow-sm space-y-3 group">
+              <div class="flex justify-between">
+                <input v-model="m.label" class="text-xs font-black text-gray-700 bg-transparent border-b border-transparent hover:border-gray-200 focus:border-blue-400 outline-none flex-1">
+                <button @click="removeMilestone(i)" class="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+              </div>
+              <select v-model="m.status" @change="handleMilestoneStatusChange(i, m.status)"
+                      :class="m.status === 'completed' ? 'bg-green-100 text-green-700' : (m.status === 'current' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500')"
+                      class="text-[10px] font-black px-3 py-1.5 rounded-xl outline-none w-full cursor-pointer transition-colors">
+                <option value="pending">Pending</option>
+                <option value="current">Current</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+            <button @click="addMilestone" class="flex flex-col items-center justify-center p-4 bg-white border border-dashed border-blue-200 rounded-2xl text-blue-600 hover:bg-blue-50 transition-all gap-1 group">
+              <i data-lucide="plus" class="w-5 h-5 group-hover:scale-125 transition-transform"></i>
+              <span class="text-[10px] font-black uppercase">Add Milestone</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Participants -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-10">
+          <!-- Host -->
+          <div class="space-y-6">
+            <div class="flex justify-between items-center">
+              <h2 class="text-xs font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                <i data-lucide="user" class="w-4 h-4"></i> Host
+              </h2>
+              <button @click="addParticipant('host')" class="text-blue-600 hover:text-blue-700 text-[10px] font-black flex items-center gap-1">
+                <i data-lucide="plus" class="w-3 h-3"></i> Add Host
+              </button>
+            </div>
+            <div class="space-y-4">
+              <div v-for="(p, i) in minutes.participants.host" :key="i" class="p-5 bg-gray-50 rounded-[2rem] border border-gray-100 space-y-3 relative group transition-all hover:bg-white hover:shadow-lg">
+                <button @click="removeParticipant('host', i)" class="absolute top-4 right-4 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                <input v-model="p.name" @input="guessEmail(p)" placeholder="Full Name" class="w-full bg-transparent border-b border-gray-200 text-sm font-black py-1 outline-none focus:border-blue-400">
+                <div class="grid grid-cols-2 gap-4">
+                  <input v-model="p.dept" placeholder="Dept (e.g. RBCD/EFS2)" class="bg-transparent border-b border-gray-200 text-[10px] font-bold py-1 outline-none focus:border-blue-400">
+                  <input v-model="p.email" placeholder="Email Address" class="bg-transparent border-b border-gray-200 text-[10px] font-bold py-1 outline-none focus:border-blue-400">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Attendance -->
+          <div class="space-y-6">
+            <div class="flex justify-between items-center">
+              <h2 class="text-xs font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                <i data-lucide="users" class="w-4 h-4"></i> Attendance
+              </h2>
+              <button @click="addParticipant('attendance')" class="text-blue-600 hover:text-blue-700 text-[10px] font-black flex items-center gap-1">
+                <i data-lucide="plus" class="w-3 h-3"></i> Add Attendee
+              </button>
+            </div>
+            <div class="space-y-4">
+              <div v-for="(p, i) in minutes.participants.attendance" :key="i" class="p-5 bg-gray-50 rounded-[2rem] border border-gray-100 space-y-3 relative group transition-all hover:bg-white hover:shadow-lg">
+                <button @click="removeParticipant('attendance', i)" class="absolute top-4 right-4 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                <input v-model="p.name" @input="guessEmail(p)" placeholder="Full Name" class="w-full bg-transparent border-b border-gray-200 text-sm font-black py-1 outline-none focus:border-blue-400">
+                <div class="grid grid-cols-2 gap-4">
+                  <input v-model="p.dept" placeholder="Dept" class="bg-transparent border-b border-gray-200 text-[10px] font-bold py-1 outline-none focus:border-blue-400">
+                  <input v-model="p.email" placeholder="Email" class="bg-transparent border-b border-gray-200 text-[10px] font-bold py-1 outline-none focus:border-blue-400">
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Alignments -->
+        <section class="space-y-6">
+          <div class="flex justify-between items-center">
+            <h2 class="text-xs font-black text-gray-400 uppercase tracking-[0.2em]">Key Alignments / Decisions</h2>
+            <button @click="addAlignment" class="text-blue-600 hover:text-blue-700 text-[10px] font-black flex items-center gap-1">
+              <i data-lucide="plus" class="w-3 h-3"></i> Add Decision
+            </button>
+          </div>
+          <div class="space-y-3">
+            <div v-for="(align, i) in minutes.alignments" :key="i" class="flex gap-4 items-center group">
+              <input v-model="minutes.alignments[i]" class="flex-1 p-4 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500 transition-all" placeholder="Enter decision statement...">
+              <button @click="removeAlignment(i)" class="text-gray-300 hover:text-red-500 transition-colors p-2"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Next Steps -->
+        <section class="space-y-6">
+          <div class="flex justify-between items-center">
+            <h2 class="text-xs font-black text-gray-400 uppercase tracking-[0.2em]">Next Steps / OPLs</h2>
+            <button @click="addNextStep" class="text-blue-600 hover:text-blue-700 text-[10px] font-black flex items-center gap-1">
+              <i data-lucide="plus" class="w-3 h-3"></i> Add Action Item
+            </button>
+          </div>
+          <div class="space-y-4">
+            <div v-for="(step, i) in minutes.nextSteps" :key="i" class="p-6 bg-gray-50 rounded-[2rem] border border-gray-100 flex gap-6 items-start group hover:bg-white hover:shadow-lg transition-all">
+              <div class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="space-y-1">
+                  <label class="text-[8px] font-black text-gray-400 uppercase tracking-widest">Action Item</label>
+                  <input v-model="step.action" placeholder="What needs to be done?" class="w-full bg-transparent border-b border-gray-200 outline-none text-sm font-black py-1 focus:border-blue-400">
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[8px] font-black text-gray-400 uppercase tracking-widest">Responsible</label>
+                  <input v-model="step.owner" placeholder="Owner" class="w-full bg-transparent border-b border-gray-200 outline-none text-sm font-black py-1 focus:border-blue-400">
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[8px] font-black text-gray-400 uppercase tracking-widest">Due Date</label>
+                  <input type="date" v-model="step.date" class="w-full bg-transparent border-b border-gray-200 outline-none text-sm font-black py-1 focus:border-blue-400">
+                </div>
+              </div>
+              <button @click="removeNextStep(i)" class="text-gray-300 hover:text-red-500 transition-colors p-2 mt-4"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Footer -->
+      <div class="p-8 bg-gray-50 border-t border-gray-100 text-center">
+        <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em]">Meeting Minutes Interactive Editor • 2026</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, onMounted, nextTick } = Vue;
+
+    createApp({
+      setup() {
+        const minutes = ref({{initial_json}});
+
+        const changeCategory = (cat) => {
+          minutes.value.projectStatus.category = cat;
+          const map = {
+            'Initiation': ['target/scope fixed', 'requirement clarified', 'idea evaluated', 'Technology Feasibility', 'plant exchange'],
+            'Planning & Execution': ['work package defined', 'technical setup', 'POC', 'trail run/demo', 'optimization phase', 'validation'],
+            'Launch': ['deliver to one plant', 'validation', 'roll-out'],
+            'Closing': ['review', 'closing']
+          };
+          if (map[cat]) {
+            minutes.value.projectStatus.milestones = map[cat].map(label => ({ label, status: 'pending' }));
+          }
+          refreshIcons();
+        };
+
+        const handleMilestoneStatusChange = (index, status) => {
+          if (status === 'current') {
+            minutes.value.projectStatus.milestones.forEach((m, i) => {
+              m.status = i < index ? 'completed' : (i === index ? 'current' : 'pending');
+            });
+          }
+        };
+
+        const addParticipant = (type) => {
+          minutes.value.participants[type].push({ name: '', dept: '', email: '' });
+          refreshIcons();
+        };
+
+        const removeParticipant = (type, index) => {
+          minutes.value.participants[type].splice(index, 1);
+          refreshIcons();
+        };
+
+        const addMilestone = () => {
+          minutes.value.projectStatus.milestones.push({ label: 'New Milestone', status: 'pending' });
+          refreshIcons();
+        };
+
+        const removeMilestone = (index) => {
+          minutes.value.projectStatus.milestones.splice(index, 1);
+          refreshIcons();
+        };
+
+        const addAlignment = () => {
+          minutes.value.alignments.push('');
+          refreshIcons();
+        };
+
+        const removeAlignment = (index) => {
+          minutes.value.alignments.splice(index, 1);
+          refreshIcons();
+        };
+
+        const addNextStep = () => {
+          minutes.value.nextSteps.push({ action: '', owner: '', date: '' });
+          refreshIcons();
+        };
+
+        const removeNextStep = (index) => {
+          minutes.value.nextSteps.splice(index, 1);
+          refreshIcons();
+        };
+
+        const guessEmail = (p) => {
+          if (p.name && !p.email) {
+            const parts = p.name.trim().split(/\s+/);
+            if (parts.length >= 2) {
+              const lastName = parts[0];
+              const firstName = parts.slice(1).join('.');
+              p.email = `${firstName}.${lastName}@cn.bosch.com`;
+            }
+          }
+        };
+
+        const copyJson = () => {
+          const json = JSON.stringify(minutes.value, null, 2);
+          navigator.clipboard.writeText(json).then(() => {
+            alert("JSON copied to clipboard! Paste it back into the CLI to publish.");
+          });
+        };
+
+        const publishDirectly = async () => {
+          try {
+            const response = await fetch('/publish', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(minutes.value)
+            });
+            if (response.ok) {
+              alert("Published successfully! The editor will now close.");
+              window.close();
+            } else {
+              alert("Failed to publish. Check the server logs.");
+            }
+          } catch (err) {
+            console.error(err);
+            alert("Error connecting to the server.");
+          }
+        };
+
+        const refreshIcons = () => {
+          nextTick(() => lucide.createIcons());
+        };
+
+        onMounted(() => {
+          lucide.createIcons();
+        });
+
+        return {
+          minutes,
+          changeCategory,
+          handleMilestoneStatusChange,
+          addParticipant,
+          removeParticipant,
+          addMilestone,
+          removeMilestone,
+          addAlignment,
+          removeAlignment,
+          addNextStep,
+          removeNextStep,
+          guessEmail,
+          copyJson,
+          publishDirectly
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

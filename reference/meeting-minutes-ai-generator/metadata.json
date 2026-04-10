@@ -1,0 +1,5 @@
+{
+  "name": "Meeting Minutes AI Generator",
+  "description": "Transform Microsoft Teams VTT transcripts into professional, structured meeting minutes and project status updates.",
+  "requestFramePermissions": []
+}
