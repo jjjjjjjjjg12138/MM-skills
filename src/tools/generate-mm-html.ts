@@ -2,6 +2,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as Handlebars from 'handlebars';
 
+// @ts-ignore
+import templateHtml from '../templates/mm-template.html';
+
 // Register helpers
 Handlebars.registerHelper('eq', function(a, b) {
   return a === b;
@@ -21,14 +24,10 @@ async function main() {
 
   const jsonPath = path.resolve(args[0]);
   const outputPath = path.resolve(args[1]);
-  // Use fileURLToPath or a simpler way to get __dirname if needed, 
-  // but in tsx/ts-node, __dirname is usually available.
-  const templatePath = path.resolve(process.cwd(), 'src/templates/mm-template.html');
 
   try {
     const jsonData = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-    const template = fs.readFileSync(templatePath, 'utf8');
-    const html = renderTemplate(template, jsonData);
+    const html = renderTemplate(templateHtml, jsonData);
     
     fs.writeFileSync(outputPath, html);
     console.log(`Successfully generated: ${outputPath}`);
