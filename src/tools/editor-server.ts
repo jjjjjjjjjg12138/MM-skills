@@ -2,17 +2,33 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { exec } from 'child_process';
+// @ts-ignore
+import editorTemplate from '../templates/mm-editor.html';
 
 const app = express();
 app.use(express.json());
 
 const PORT = 3500;
-const JSON_TEMP_PATH = path.resolve('playground/latest_refinement.json');
-const EDITOR_PATH = path.resolve('playground/MM_Editor_Live.html');
 
-// Serve the editor
+// Get the initial JSON from the command line argument
+const JSON_FILE_PATH = process.argv[2] ? path.resolve(process.argv[2]) : null;
+
+if (!JSON_FILE_PATH || !fs.existsSync(JSON_FILE_PATH)) {
+  console.error(`\n[Error] Please provide a valid JSON file path.`);
+  console.error(`Usage: node mm-editor-server.js <json-file-path>`);
+  process.exit(1);
+}
+
+// Serve the editor with inlined JSON
 app.get('/', (req, res) => {
-  res.sendFile(EDITOR_PATH);
+  try {
+    const initialJsonString = fs.readFileSync(JSON_FILE_PATH!, 'utf-8');
+    const html = editorTemplate.replace('{{initial_json}}', initialJsonString);
+    res.send(html);
+  } catch (err) {
+    console.error("[Server] Error reading initial JSON:", err);
+    res.status(500).send("Error reading initial JSON");
+  }
 });
 
 // Handle the publish request
@@ -20,18 +36,22 @@ app.post('/publish', (req, res) => {
   const updatedJson = req.body;
   
   try {
-    fs.writeFileSync(JSON_TEMP_PATH, JSON.stringify(updatedJson, null, 2));
-    console.log(`\n[Server] Received updated JSON. Saved to ${JSON_TEMP_PATH}`);
+    // Overwrite the original JSON file with updated data
+    fs.writeFileSync(JSON_FILE_PATH!, JSON.stringify(updatedJson, null, 2));
+    console.log(`\n[Server] Received updated JSON. Saved to ${JSON_FILE_PATH}`);
     
     // Automatic Generation Step
     const timestamp = new Date().toISOString().split('T')[0];
-    const safeTitle = updatedJson.title.replace(/[^a-z0-9]/gi, '_').substring(0, 30);
+    const safeTitle = (updatedJson.title || 'untitled').replace(/[^a-z0-9]/gi, '_').substring(0, 30);
     const finalHtmlPath = path.resolve(`playground/MM_${timestamp}_${safeTitle}.html`);
-    const generatorScript = path.resolve('src/tools/generate-mm-html.ts');
+    
+    // The bundled generator will be in the same directory as this script in the product/mm-skill/dist/
+    const generatorScript = path.join(__dirname, 'mm-generator.js');
 
     console.log(`[Server] Automatically generating final HTML: ${finalHtmlPath}`);
     
-    const command = `node --import tsx "${generatorScript}" "${JSON_TEMP_PATH}" "${finalHtmlPath}"`;
+    // Use node to run the bundled generator
+    const command = `node "${generatorScript}" "${JSON_FILE_PATH}" "${finalHtmlPath}"`;
     console.log(`[Server] Running command: ${command}`);
 
     exec(command, (err, stdout, stderr) => {
@@ -48,8 +68,6 @@ app.post('/publish', (req, res) => {
 
       // Clean up and shut down
       setTimeout(() => {
-        if (fs.existsSync(JSON_TEMP_PATH)) fs.unlinkSync(JSON_TEMP_PATH);
-        if (fs.existsSync(EDITOR_PATH)) fs.unlinkSync(EDITOR_PATH);
         console.log("[Server] Workflow complete. Shutting down...");
         process.exit(0);
       }, 1000);
