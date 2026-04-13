@@ -18,24 +18,26 @@ Automate the extraction of participants, status, and action items from transcrip
 2. **Interactive Refinement & Direct Publishing (Zero-Return)**:
    - The agent MUST offer: "Would you like to refine these details in your browser with one-click publishing?"
    - **Direct Publish Workflow**:
-     - The agent generates `playground/MM_Editor_Live.html` by injecting JSON into `src/templates/mm-editor.html`.
-     - The agent runs `node --import tsx src/tools/editor-server.ts` in the background.
+     - The agent saves the AI-generated JSON to `playground/initial_summary.json`.
+     - The agent runs `node dist/mm-editor-server.js playground/initial_summary.json` in the background.
      - The user edits in the browser and clicks **"Confirm & Publish"**.
-     - The server automatically saves the updated JSON to `playground/latest_refinement.json` and shuts down.
+     - The server automatically saves the updated JSON back to `playground/initial_summary.json` and shuts down.
      - The agent detects the file and proceeds to final HTML and Markdown generation.
 
 3. **Generation**:
    - Once confirmed, the agent uses:
-     - `src/tools/generate-mm-html.ts` to generate the final Bosch-styled HTML.
-     - `src/tools/html-to-markdown.ts` to generate a clean Markdown version.
+     - `node dist/mm-generator.js playground/initial_summary.json product/MM_Final.html` to generate the final Bosch-styled HTML.
+     - `node dist/mm-to-markdown.js product/MM_Final.html product/MM_Final.md` to generate a clean Markdown version.
    - The final files are saved to the `product/` directory.
 
 ## Tool Usage Requirements
 
+- **Environment**: Only `node` (v18+) is required. No `npm install` or `tsx` needed for execution.
 - **VTT Parsing**: Use `src/lib/vtt-parser.ts` logic to clean transcripts before sending to AI.
-- **HTML Generation**: Run `node --import tsx src/tools/generate-mm-html.ts` (using Handlebars).
-- **Markdown Conversion**: Run `node --import tsx src/tools/html-to-markdown.ts`.
-- **Refinement Server**: Run `node --import tsx src/tools/editor-server.ts`.
+- **HTML Generation**: Run `node dist/mm-generator.js <json-file> <output-html>`.
+- **Markdown Conversion**: Run `node dist/mm-to-markdown.js <input-html> <output-md>`.
+- **Refinement Server**: Run `node dist/mm-editor-server.js <json-file>`.
+
 
 ## Prompt Engineering for JSON Generation
 
