@@ -15,20 +15,37 @@ Automate the extraction of participants, status, and action items from transcrip
      - Categorize Project Status: `Initiation`, `Planning & Execution`, `Launch`, `Closing`.
      - Handle "Other" categories with manual input support.
 
-2. **Interactive Refinement & Direct Publishing (Zero-Return)**:
-   - The agent MUST offer: "Would you like to refine these details in your browser with one-click publishing?"
-   - **Direct Publish Workflow**:
-     - The agent saves the AI-generated JSON to `playground/initial_summary.json`.
-     - The agent runs `node dist/mm-editor-server.js playground/initial_summary.json` in the background.
-     - The user edits in the browser and clicks **"Confirm & Publish"**.
-     - The server automatically saves the updated JSON back to `playground/initial_summary.json` and shuts down.
-     - The agent detects the file and proceeds to final HTML and Markdown generation.
+2. **Interactive Refinement Workflow (Fail-safe)**:
+   - The agent MUST automatically attempt to start the refinement server:
+     - Command: `node dist/mm-editor-server.js playground/initial_summary.json`
+   - **Success Case**: If the server starts, the agent says: "I've opened the web editor. Please refine the summary in your browser and click 'Confirm & Publish'."
+   - **Failure Case (Fallback)**: If the server fails to start (e.g., port occupied, missing Node.js), the agent MUST:
+     - Report: "Web editor failed to start. Let's refine here in the chat instead."
+     - Display a structured text preview:
+       ```text
+       --- Meeting Summary Preview ---
+       Participants: [List name (dept)]
+       Project Status: [Category] - [Current Milestone]
+       Next Steps: [Action Item (Owner)]
+       -------------------------------
+       ```
+     - Action: Ask the user for any specific changes.
 
-3. **Generation**:
-   - Once confirmed, the agent uses:
-     - `node dist/mm-generator.js playground/initial_summary.json product/MM_Final.html` to generate the final Bosch-styled HTML.
-     - `node dist/mm-to-markdown.js product/MM_Final.html product/MM_Final.md` to generate a clean Markdown version.
-   - The final files are saved to the `product/` directory.
+## Output Path Logic (Smart Pathing)
+- **Rule**: If the user does not specify a destination, the agent MUST save the final .html and .md files in the same directory as the source transcript.
+- **Example**:
+  - Input: `C:/Meetings/Project_A.vtt`
+  - Default Output: `C:/Meetings/Project_A.html` and `C:/Meetings/Project_A.md`.
+- **Override**: If the user provides a specific path (e.g., "Save to Desktop"), use that instead.
+
+## Generation Workflow
+1. **Source Detection**: Identify the directory of the input transcript (e.g., `TRANSCRIPT_DIR`).
+2. **Path Resolution**: 
+   - If no output path is specified, set `OUTPUT_HTML = TRANSCRIPT_DIR/<filename>.html` and `OUTPUT_MD = TRANSCRIPT_DIR/<filename>.md`.
+   - If an output path is specified (e.g., `DIR/`), set `OUTPUT_HTML = DIR/<filename>.html` and `OUTPUT_MD = DIR/<filename>.md`.
+3. **Execution**:
+   - Run `node dist/mm-generator.js playground/initial_summary.json <OUTPUT_HTML>`.
+   - Run `node dist/mm-to-markdown.js <OUTPUT_HTML> <OUTPUT_MD>`.
 
 ## Tool Usage Requirements
 

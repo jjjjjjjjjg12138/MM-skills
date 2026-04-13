@@ -78,11 +78,18 @@ app.post('/publish', (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`\n[MM-Skill Editor] Running at http://localhost:${PORT}`);
   console.log(`[MM-Skill Editor] Please refine your minutes in the browser and click "Confirm & Publish".`);
   
   // Try to open the browser automatically
   const start = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'start' : 'xdg-open';
   exec(`${start} http://localhost:${PORT}`);
+}).on('error', (err: any) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n[Error] Port ${PORT} is already in use. Editor server cannot start.`);
+  } else {
+    console.error(`\n[Error] Failed to start server: ${err.message}`);
+  }
+  process.exit(1); // Exit with error for agent detection
 });

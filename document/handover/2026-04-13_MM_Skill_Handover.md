@@ -21,6 +21,12 @@
 - **Workflow Simplification**: The "One-Click Publish" now works seamlessly within the bundled server, automatically triggering the generator upon user confirmation in the browser.
 - **Corporate Standard**: Maintained 100% adherence to Bosch blue-styled HTML and professional Markdown structure.
 
+### New Fail-Safe Features (Self-Driving Behavior)
+The following features are now built-in for smoother Agent integration:
+- **Smart Pathing**: If you don't specify an output file (e.g., `node dist/mm-generator.js meeting.json`), the tool will automatically create `meeting.html` in the same directory.
+- **Auto-Web with Chat Fallback**: When attempting to run `dist/mm-editor-server.js`, if the server fails (e.g., port already in use), it will print a specific error and exit with **Code 1**. The Agent should catch this and offer **Chat-Based Refinement** as a fallback.
+- **Improved Detection**: The server now exits with **Code 0** for successful user saves and **Code 1** for system errors, allowing Agents to react intelligently.
+
 ### Pending Items / Future Work
 - **Distribution**: Copy the `product/mm-skill/` folder to the target agent's skill directory or repository.
 - **Department Presets**: Consider adding more `Project Status` milestones for specific DDO sub-teams in the editor.

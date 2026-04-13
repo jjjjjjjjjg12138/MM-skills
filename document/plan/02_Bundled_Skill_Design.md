@@ -33,3 +33,18 @@ We will use `esbuild` to compile the TypeScript source files and their NPM depen
 ## Error Handling
 - Bundles will include basic error logging to help the Agent diagnose issues (e.g., missing input files).
 - Since bundles are self-contained, "Module Not Found" errors are eliminated.
+
+## Fail-Safe Architecture
+
+### 1. Smart Pathing (User-Centric Output)
+To reduce manual path management for Agents, the skill now implements **Smart Pathing**. If an output path is not provided, the tools will automatically default to the same directory and base name as the input source (e.g., `input.vtt` -> `input.html`).
+
+### 2. Auto-Web with Chat Fallback (Robust Execution)
+The `mm-editor-server` is designed for **Self-Driving Robustness**:
+- **Automatic Launch**: Agents should attempt to launch the `editor-server` as the primary refinement interface.
+- **Fail-Safe Detection**: If the server fails to start (e.g., Port 3000 is already in use, or OS restrictions), it will print a specific error message and exit with **Code 1**.
+- **Agent Intelligence**: The Agent detects the non-zero exit code and automatically falls back to **Chat-Based Refinement**, ensuring the workflow never stalls.
+
+### 3. Improved Error Reporting
+- The `editor-server` now captures and prints specific error details (e.g., "EADDRINUSE") to `stderr`.
+- This allows Agents to distinguish between "User Cancelled" (Exit 0) and "System Failure" (Exit 1).
